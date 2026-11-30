@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BundleVisual } from "@/components/BundleVisual";
-import { Hero } from "@/components/Hero";
-import { premiumBundles, standardBundles, totalPieces } from "@/data/bundles";
+import { ShowcaseHero } from "@/components/ShowcaseHero";
+import { standardBundles, totalPieces } from "@/data/bundles";
 import { formatRM } from "@/lib/site";
 
 const steps = [
@@ -13,7 +13,7 @@ const steps = [
 export default function Home() {
   return (
     <>
-      <Hero bundles={premiumBundles} />
+      <ShowcaseHero />
 
       {/* Bundle harian */}
       <section id="bundle" className="mx-auto w-full max-w-[1500px] scroll-mt-4 px-5 py-20 lg:px-[4vw] lg:py-28">

@@ -24,6 +24,15 @@ Semua data dalam `bundles.ts` sekarang ialah **contoh**. Ganti dengan produk seb
 Nombor WhatsApp: format kod negara + nombor tanpa `+` (contoh `601127301938`).
 Boleh override guna environment variable `NEXT_PUBLIC_WHATSAPP_NUMBER`.
 
+## Komponen hero
+
+Hero home ialah `src/components/ui/bundle-product-hero.tsx` (diadaptasi daripada komponen "Sneaker Product Hero",
+dianimasi dengan [GSAP](https://gsap.com), lesen "Standard no charge"). Folder `components/ui` ialah konvensyen shadcn:
+`components.json` di root memberitahu `npx shadcn add ...` supaya letak komponen di situ.
+`src/components/ShowcaseHero.tsx` menyambungkan data bundle premium ke komponen itu dan buka WhatsApp bila butang order ditekan.
+
+Rating dan review sengaja kosong. Isi `rating` dan `reviews` pada komponen hanya bila ada review sebenar.
+
 ## Gambar bundle (hero)
 
 Selagi tiada gambar, hero guna siluet pakaian sebagai placeholder. Bila gambar siap:

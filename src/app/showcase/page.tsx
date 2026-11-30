@@ -11,8 +11,10 @@ export const metadata: Metadata = {
 export default function ShowcasePage() {
   return (
     <div className="bg-deep text-paper">
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
-        <h1 className="font-serif text-5xl sm:text-7xl">Premium Showcase</h1>
+      <div className="mx-auto w-full max-w-[1500px] px-5 pb-16 pt-32 lg:px-[4vw] lg:pb-24">
+        <h1 className="font-serif text-[clamp(3rem,9vw,7rem)] font-black leading-[.92] tracking-[-0.025em]">
+          Premium Showcase
+        </h1>
         <p className="mt-5 max-w-prose text-lg text-paper/75">
           Bundle terhad dengan fabrik dan potongan terbaik kami. Setiap set dipadankan siap-siap, jadi kau tak perlu
           fikir apa nak pakai dengan apa.

@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { Instrument_Serif, Hanken_Grotesk } from "next/font/google";
+import { Fraunces, Manrope } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { site } from "@/lib/site";
 
-const display = Instrument_Serif({
+const display = Fraunces({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: "400",
+  axes: ["opsz"],
 });
 
-const body = Hanken_Grotesk({
+const body = Manrope({
   variable: "--font-body",
   subsets: ["latin"],
 });
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ms" className={`${display.variable} ${body.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
+      <body className="relative flex min-h-full flex-col">
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />

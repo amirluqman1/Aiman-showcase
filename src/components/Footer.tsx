@@ -3,11 +3,11 @@ import { site, whatsappLink } from "@/lib/site";
 
 export function Footer() {
   return (
-    <footer className="border-t border-ink/15">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-end sm:justify-between sm:px-8">
+    <footer className="border-t border-paper/15">
+      <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-5 py-10 sm:flex-row sm:items-end sm:justify-between lg:px-[4vw]">
         <div>
-          <p className="font-serif text-3xl">{site.name}</p>
-          <p className="mt-1 text-ink/70">{site.tagline}</p>
+          <p className="font-serif text-3xl font-black tracking-[-0.02em]">{site.name}</p>
+          <p className="mt-1 text-paper/70">{site.tagline}</p>
         </div>
         <div className="flex flex-col gap-2 sm:items-end">
           <a

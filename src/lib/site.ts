@@ -10,6 +10,11 @@ export const site = {
   whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "601127301938",
 };
 
+// Laluan aset dalam /public. Perlu prefix basePath bila dihos di GitHub Pages (/Aiman-showcase).
+export function asset(path: string): string {
+  return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`;
+}
+
 export function formatRM(amount: number): string {
   return `RM${amount.toLocaleString("en-MY")}`;
 }

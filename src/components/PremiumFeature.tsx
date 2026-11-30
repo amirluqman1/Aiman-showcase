@@ -14,7 +14,7 @@ export function PremiumFeature({ bundle, reverse = false }: { bundle: Bundle; re
         {bundle.badge && (
           <span className="inline-block border border-brass px-3 py-1 text-sm text-brass">{bundle.badge}</span>
         )}
-        <h3 className="mt-4 font-serif text-4xl sm:text-5xl">{bundle.name}</h3>
+        <h3 className="mt-4 font-serif text-4xl font-black tracking-[-0.02em] sm:text-6xl">{bundle.name}</h3>
         <p className="mt-3 max-w-prose text-lg text-paper/75">{bundle.tagline}</p>
 
         <ul className="mt-6 max-w-md">

@@ -21,8 +21,28 @@ export type Bundle = {
   perks: string[];
   palette: [string, string, string]; // 3 warna untuk visual placeholder
   badge?: string;
-  image?: string;
+  // Dunia warna hero (latar bercahaya + warna aksen). Kalau kosong, diambil dari `palette`.
+  world?: World;
+  // Dua baris tajuk hero: perkataan pertama outline, kedua tebal. Kalau kosong, dipecah dari `name`.
+  heroTitle?: [string, string];
+  // Gambar sebenar (latar putih sudah dibuang, format WebP/PNG dalam /public).
+  //   main  = gambar utama flat-lay bundle
+  //   items = satu gambar setiap item, ikut susunan `items` (jadi bahan terapung di hero)
+  // Contoh: main: "/img/bundles/noir-signature/main.webp", items: ["/img/bundles/noir-signature/item-1.webp", ...]
+  photos?: { main?: string; items?: string[] };
 };
+
+export type World = { inner: string; mid: string; outer: string; accent: string };
+
+export function heroWorld(b: Bundle): World {
+  return b.world ?? { inner: b.palette[1], mid: b.palette[0], outer: "#0a0807", accent: b.palette[2] };
+}
+
+export function heroTitle(b: Bundle): [string, string] {
+  if (b.heroTitle) return b.heroTitle;
+  const [first, ...rest] = b.name.split(" ");
+  return [first, rest.join(" ") || first];
+}
 
 export const bundles: Bundle[] = [
   // ───────── PREMIUM SHOWCASE ─────────
@@ -48,6 +68,8 @@ export const bundles: Bundle[] = [
       "Kad ucapan percuma",
     ],
     palette: ["#1b1b1d", "#3a3a3f", "#c8a45a"],
+    heroTitle: ["Noir", "Signature"],
+    world: { inner: "#8a6420", mid: "#2b1e0e", outer: "#0a0706", accent: "#f0c568" },
   },
   {
     slug: "raya-heirloom",
@@ -67,6 +89,8 @@ export const bundles: Bundle[] = [
       "Koleksi tradisional dengan sentuhan moden. Warna dipilih supaya cantik depan kamera dan selesa dipakai seharian.",
     perks: ["Fabrik jatuh dan sejuk", "Gift box eksklusif", "Warna sedondon keluarga"],
     palette: ["#143a2f", "#1f6b52", "#d9b86a"],
+    heroTitle: ["Raya", "Heirloom"],
+    world: { inner: "#1f8f64", mid: "#0b3b2c", outer: "#031210", accent: "#f0cf7d" },
   },
   {
     slug: "linen-executive",
@@ -84,6 +108,8 @@ export const bundles: Bundle[] = [
       "Pilihan sesuai untuk cuaca panas. Potongan slim-regular yang kemas tanpa rasa ketat.",
     perks: ["Linen campuran, selesa bernafas", "Mudah dijaga", "Pelbagai warna neutral"],
     palette: ["#2b2a26", "#8a7f69", "#e8dcc2"],
+    heroTitle: ["Linen", "Executive"],
+    world: { inner: "#b3925a", mid: "#4a3b24", outer: "#120e08", accent: "#f1e3c3" },
   },
 
   // ───────── STANDARD ─────────

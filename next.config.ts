@@ -1,9 +1,14 @@
 import type { NextConfig } from "next";
 
+// GitHub Pages hos fail statik sahaja, dan website diletak di bawah /<nama-repo>.
+// Workflow deploy set BASE_PATH=/Aiman-showcase. Masa dev lokal, biar kosong.
+const basePath = process.env.BASE_PATH ?? "";
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "export",
+  basePath,
+  trailingSlash: true,
+  images: { unoptimized: true },
   turbopack: {
     rules: {
       "*.css": {

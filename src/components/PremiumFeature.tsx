@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BundleVisual } from "@/components/BundleVisual";
 import type { Bundle } from "@/data/bundles";
-import { formatRM } from "@/lib/site";
+import { bundleHref, formatRM } from "@/lib/site";
 
 // Paparan besar satu bundle premium. Direka untuk diletak atas latar `bg-deep`.
 export function PremiumFeature({ bundle, reverse = false }: { bundle: Bundle; reverse?: boolean }) {
@@ -33,7 +33,7 @@ export function PremiumFeature({ bundle, reverse = false }: { bundle: Bundle; re
         </p>
 
         <Link
-          href={`/bundle/${bundle.slug}`}
+          href={bundleHref(bundle.slug)}
           className="mt-6 inline-flex rounded-full bg-paper px-6 py-3 font-medium text-deep"
         >
           Pilih saiz dan order

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { PremiumFeature } from "@/components/PremiumFeature";
-import { premiumBundles } from "@/data/bundles";
+import { PremiumShowcaseList } from "@/components/PremiumShowcaseList";
 import { whatsappLink } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -20,11 +19,7 @@ export default function ShowcasePage() {
           fikir apa nak pakai dengan apa.
         </p>
 
-        <div className="mt-16 flex flex-col gap-20 lg:gap-28">
-          {premiumBundles.map((b, i) => (
-            <PremiumFeature key={b.slug} bundle={b} reverse={i % 2 === 1} />
-          ))}
-        </div>
+        <PremiumShowcaseList />
 
         <div className="mt-24 border-t border-paper/15 pt-10">
           <h2 className="font-serif text-3xl sm:text-4xl">Nak set khas atau hadiah korporat?</h2>

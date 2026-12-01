@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { GarmentSvg, garmentFor } from "@/components/garments";
-import type { Bundle } from "@/data/bundles";
+import { themePalette, type Bundle } from "@/data/bundles";
 import { asset } from "@/lib/site";
 
 // Visual bundle: guna gambar sebenar (`photos.main`) kalau ada,
@@ -15,7 +15,7 @@ export function BundleVisual({
   className?: string;
   compact?: boolean;
 }) {
-  const [bg, tile, ink] = bundle.palette;
+  const [bg, tile, ink] = themePalette(bundle);
   const label = `${bundle.name}: ${bundle.items.map((i) => `${i.qty} ${i.name}`).join(", ")}`;
 
   if (bundle.photos?.main) {

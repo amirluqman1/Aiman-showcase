@@ -9,17 +9,36 @@ npm install
 npm run dev        # buka http://localhost:3000
 ```
 
-## Tukar kandungan
+## Urus bundle dari admin (tak perlu edit GitHub)
+
+Buka **https://amirluqman1.github.io/Aiman-showcase/admin/** (boleh bookmark di telefon).
+
+Dari situ kau boleh:
+- tukar nama, harga, harga coret, tagline, penerangan, label, tema warna dan senarai item,
+- **upload gambar** (dimampatkan ke WebP dan latar putih dibuang secara automatik),
+- tambah, padam, sorok/papar dan susun bundle.
+
+Perubahan nampak di laman **serta-merta** (tanpa build). Data disimpan dalam pangkalan data Neon projek `aiman-showcase`
+(skema dalam `db/schema.sql`). Hanya akaun admin yang boleh menulis; ia dikuatkuasakan oleh pangkalan data (row-level security).
+
+### Kali pertama: daftar akaun pemilik
+1. Buka halaman admin, tekan **Daftar akaun pemilik (kali pertama)**, guna emel `bodobodoahh@gmail.com`.
+2. Masukkan kod 6 digit yang dihantar ke emel, dan kau terus masuk.
+3. Selepas berjaya daftar, **tutup pendaftaran** (Neon Auth: `disable_sign_up = true`) supaya tiada orang lain boleh daftar.
+
+Lupa kata laluan: tekan **Lupa kata laluan** di skrin log masuk (kod dihantar ke emel).
+
+### Nota
+- Butiran bundle ialah satu halaman: `/bundle/?s=<slug>`. Bundle baru terus ada halaman tanpa build.
+- Data awal (snapshot) dalam `src/data/bundles.ts` hanya dipakai bila pangkalan data tak dapat dicapai. Jangan edit produk di situ.
+- Gambar disimpan dalam pangkalan data (bukan storan objek) sebab laman statik tak boleh menyimpan kunci rahsia.
+
+## Tukar kandungan lain
 
 | Nak tukar | Edit fail |
 |---|---|
-| Bundle, harga, item, warna | `src/data/bundles.ts` |
 | Nama brand, tagline, nombor WhatsApp | `src/lib/site.ts` |
-| Gambar produk (hero) | lihat bahagian "Gambar bundle" di bawah |
-| Warna hero setiap bundle | `world` dalam `bundles.ts` (`inner` cahaya tengah, `mid`, `outer` tepi, `accent` emas) |
-| Tajuk hero (2 baris) | `heroTitle` dalam `bundles.ts` (baris 1 outline, baris 2 tebal) |
-
-Semua data dalam `bundles.ts` sekarang ialah **contoh**. Ganti dengan produk sebenar.
+| Tema warna yang boleh dipilih | `THEMES` dalam `src/data/bundles.ts` |
 
 Nombor WhatsApp: format kod negara + nombor tanpa `+` (contoh `601127301938`).
 Boleh override guna environment variable `NEXT_PUBLIC_WHATSAPP_NUMBER`.
@@ -32,26 +51,6 @@ dianimasi dengan [GSAP](https://gsap.com), lesen "Standard no charge"). Folder `
 `src/components/ShowcaseHero.tsx` menyambungkan data bundle premium ke komponen itu dan buka WhatsApp bila butang order ditekan.
 
 Rating dan review sengaja kosong. Isi `rating` dan `reviews` pada komponen hanya bila ada review sebenar.
-
-## Gambar bundle (hero)
-
-Selagi tiada gambar, hero guna siluet pakaian sebagai placeholder. Bila gambar siap:
-
-1. **Latar putih mesti dibuang dulu** (format WebP atau PNG lutsinar). Gambar berlatar putih akan nampak berkotak atas latar gelap.
-2. Letak dalam `public/img/bundles/<slug>/`, contoh `public/img/bundles/noir-signature/`.
-   - `main.webp`: gambar utama flat-lay bundle (muncul di tengah)
-   - `item-1.webp`, `item-2.webp`, ...: satu gambar setiap item, ikut susunan `items` (jadi bahan terapung berparallax)
-3. Isi dalam `bundles.ts`:
-
-```ts
-photos: {
-  main: "/img/bundles/noir-signature/main.webp",
-  items: ["/img/bundles/noir-signature/item-1.webp", "/img/bundles/noir-signature/item-2.webp"],
-},
-```
-
-Laluan bermula dengan `/img/...` sahaja. Prefix `/Aiman-showcase` ditambah automatik (diuji).
-Saiz cadangan: sisi panjang 1600px, kurang 300 KB setiap satu.
 
 ## Deploy ke GitHub Pages
 

@@ -60,7 +60,7 @@ export function PieceShowcase() {
         aspect={1.15}
         label="Helai baju"
         onActiveChange={setActive}
-        className="h-[62svh] min-h-[440px] rounded-2xl bg-deep lg:h-[78svh] lg:max-h-[820px]"
+        className="h-[52svh] min-h-[400px] rounded-2xl bg-deep lg:h-[78svh] lg:max-h-[820px]"
         renderFront={(i) => {
           const it = pieces[i];
           return (
@@ -150,7 +150,7 @@ export function PieceShowcase() {
             </>
           )}
         </div>
-        {n > 1 && <p className="mt-4 text-sm text-paper/50">Seret kad atau leret untuk tengok helai lain.</p>}
+        {n > 1 && <p className="mt-4 text-sm text-paper/50">Leret kad ke atas atau bawah untuk tengok helai lain.</p>}
       </div>
     </div>
   );

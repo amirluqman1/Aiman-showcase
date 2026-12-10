@@ -29,7 +29,7 @@ type Props = {
   onClose: (changed: boolean) => void;
 };
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm font-semibold">{label}</span>
@@ -39,7 +39,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-function ImageField({
+export function ImageField({
   label,
   src,
   busy,

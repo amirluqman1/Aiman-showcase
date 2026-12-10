@@ -7,7 +7,8 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
  * Kad aktif di tengah menghadap depan; kad sebelah terbalik ke atas/bawah dan tunjuk muka belakang.
  *
  * Berbeza dengan asal, ia TIDAK merampas scroll page:
- * - Tetikus: seret kad ke atas/bawah. Sentuh: leret kiri/kanan (leret atas/bawah tetap scroll page).
+ * - Seret/leret kad ke atas/bawah (atau kiri/kanan), dengan lontaran bila leret laju. Tetikus scroll page tetap bebas;
+ *   dalam phone, page di-scroll dengan menyentuh di luar kotak kad (sebab itu kotak kad tak penuh skrin).
  * - Tekan kad atas/bawah untuk pergi ke situ, tekan kad tengah untuk `onSelect`.
  * - Papan kekunci (bila difokus): anak panah. Atau kawal dari luar melalui `controls`.
  * - Animasi berhenti bila kad dah diam atau bahagian ini keluar skrin, dan hormat "reduce motion".
@@ -41,7 +42,7 @@ export function FlipCardStack({ count, renderFront, renderBack, aspect = 1.25, o
   const target = useRef(0);
   const lastInput = useRef(0);
   const mouse = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
-  const drag = useRef<{ id: number; x: number; y: number; moved: number; touch: boolean } | null>(null);
+  const drag = useRef<{ id: number; x: number; y: number; moved: number; v: number; t: number } | null>(null);
   const frame = useRef(0);
   const visible = useRef(true);
   const reduced = useRef(false);
@@ -199,7 +200,7 @@ export function FlipCardStack({ count, renderFront, renderBack, aspect = 1.25, o
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (count < 2 && e.pointerType !== "mouse") return;
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, touch: e.pointerType !== "mouse" };
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, v: 0, t: performance.now() };
     lastInput.current = performance.now();
   };
   const onPointerMove = (e: React.PointerEvent) => {
@@ -216,9 +217,14 @@ export function FlipCardStack({ count, renderFront, renderBack, aspect = 1.25, o
     d.x = e.clientX;
     d.y = e.clientY;
     d.moved += Math.abs(dx) + Math.abs(dy);
-    if (d.moved > 6 && !d.touch) (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    // Tetikus: seret atas = seterusnya. Sentuh: leret kiri = seterusnya.
-    target.current -= (d.touch ? dx : dy) / (sizeRef.current.h + 30);
+    if (d.moved > 6) (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    // Seret/leret ke atas (atau ke kiri) = seterusnya. Ikut arah yang lebih kuat.
+    const step = (Math.abs(dy) >= Math.abs(dx) ? dy : dx) / (sizeRef.current.h + 30);
+    target.current -= step;
+    // Laju terakhir (kad per ms), untuk lontaran bila jari dilepas.
+    const now = performance.now();
+    d.v = d.v * 0.6 + (step / Math.max(now - d.t, 1)) * 0.4;
+    d.t = now;
     lastInput.current = performance.now();
     kick();
   };
@@ -226,6 +232,8 @@ export function FlipCardStack({ count, renderFront, renderBack, aspect = 1.25, o
     const d = drag.current;
     drag.current = null;
     lastInput.current = performance.now();
+    // Lontaran: leret laju terus bergerak sikit lagi (maksimum 2 kad).
+    if (d && d.moved > 8 && performance.now() - d.t < 80) target.current -= Math.max(-2, Math.min(2, d.v * 60));
     kick();
     if (!d || d.moved > 8) return;
     // Ketuk: kad tengah = pilih, atas = sebelum, bawah = seterusnya.
@@ -264,8 +272,8 @@ export function FlipCardStack({ count, renderFront, renderBack, aspect = 1.25, o
         kick();
       }}
       onPointerLeave={onLeave}
-      style={{ touchAction: "pan-y" }}
-      className={`relative flex cursor-grab touch-pan-y items-center justify-center overflow-hidden select-none active:cursor-grabbing ${className}`}
+      style={{ touchAction: "none" }}
+      className={`relative flex cursor-grab touch-none items-center justify-center overflow-hidden select-none active:cursor-grabbing ${className}`}
     >
       <div className="pointer-events-none relative flex size-full items-center justify-center" style={{ perspective: `${D}px` }}>
         <div className="absolute" style={{ width: size.w, height: size.h, transformStyle: "preserve-3d" }}>

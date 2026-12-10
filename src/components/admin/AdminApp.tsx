@@ -3,12 +3,25 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { BundleVisual } from "@/components/BundleVisual";
 import { BundleEditor } from "@/components/admin/BundleEditor";
+import { PieceEditor } from "@/components/admin/PieceEditor";
+import { emptyPiece, measureText, type Piece } from "@/data/pieces";
 import { emptyBundle, type Bundle } from "@/data/bundles";
-import { fetchImages, getDb, imageIdsOf, listBundles, setHidden, swapOrder, type AdminDb } from "@/lib/admin-client";
+import {
+  fetchImages,
+  getDb,
+  imageIdsOf,
+  listBundles,
+  listPieces,
+  setHidden,
+  setPieceFlags,
+  swapOrder,
+  swapPieceOrder,
+  type AdminDb,
+} from "@/lib/admin-client";
 import { withPhotos } from "@/lib/bundles-store";
 import { formatRM } from "@/lib/site";
 
-type View = "loading" | "login" | "signup" | "verify" | "forgot" | "pending" | "dash" | "edit";
+type View = "loading" | "login" | "signup" | "verify" | "forgot" | "pending" | "dash" | "edit" | "editPiece";
 
 const input =
   "w-full rounded-md border border-paper/25 bg-paper/5 px-3 py-2.5 text-paper placeholder:text-paper/40 focus:border-gold";
@@ -71,6 +84,9 @@ function AdminInner({ say }: { say: (text: string) => void }) {
   const [bundles, setBundles] = useState<Bundle[]>([]);
   const [images, setImages] = useState<Map<string, string>>(new Map());
   const [editing, setEditing] = useState<Bundle | null>(null);
+  const [pieces, setPieces] = useState<Piece[]>([]);
+  const [editingPiece, setEditingPiece] = useState<Piece | null>(null);
+  const [tab, setTab] = useState<"pieces" | "bundles">("pieces");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok?: boolean }>({ text: "" });
 
@@ -81,9 +97,14 @@ function AdminInner({ say }: { say: (text: string) => void }) {
   };
 
   const loadDash = useCallback(async (d: AdminDb) => {
-    const list = await listBundles(d);
+    const [list, ps] = await Promise.all([
+      listBundles(d),
+      // Jadual helai baru: kalau gagal, tab bundle tetap boleh dipakai.
+      listPieces(d).catch(() => [] as Piece[]),
+    ]);
     setBundles(list);
-    const mains = list.map((b) => b.mainImage).filter((x): x is string => !!x);
+    setPieces(ps);
+    const mains = [...list.map((b) => b.mainImage), ...ps.map((p) => p.image)].filter((x): x is string => !!x);
     if (mains.length) {
       try {
         setImages(await fetchImages(d, mains));
@@ -252,6 +273,37 @@ function AdminInner({ say }: { say: (text: string) => void }) {
     setEditing(b);
     setView("edit");
     window.scrollTo(0, 0);
+  }
+
+  function openPiece(p: Piece) {
+    setEditingPiece(p);
+    setView("editPiece");
+    window.scrollTo(0, 0);
+  }
+
+  async function flagPiece(p: Piece, flags: Partial<Pick<Piece, "sold" | "hidden">>) {
+    if (!db) return;
+    try {
+      await setPieceFlags(db, p, flags);
+      setPieces((list) => list.map((x) => (x.id === p.id ? { ...x, ...flags } : x)));
+      if (flags.sold !== undefined) say(flags.sold ? `${p.name} ditanda sold.` : `${p.name} dibuka semula.`);
+      if (flags.hidden !== undefined) say(flags.hidden ? `${p.name} disorok dari laman.` : `${p.name} dipaparkan semula.`);
+    } catch (e) {
+      say(e instanceof Error ? e.message : "Gagal menyimpan.");
+    }
+  }
+
+  async function movePiece(index: number, dir: -1 | 1) {
+    if (!db) return;
+    const a = pieces[index];
+    const b = pieces[index + dir];
+    if (!a || !b) return;
+    try {
+      await swapPieceOrder(db, a, b);
+      await refresh();
+    } catch (e) {
+      say(e instanceof Error ? e.message : "Gagal menyusun semula.");
+    }
   }
 
   async function toggleHidden(b: Bundle) {
@@ -430,7 +482,122 @@ function AdminInner({ say }: { say: (text: string) => void }) {
     );
   }
 
-  // Dashboard
+  if (view === "editPiece" && editingPiece && db) {
+    return (
+      <PieceEditor
+        key={editingPiece.id ?? "baru"}
+        db={db}
+        piece={editingPiece}
+        all={pieces}
+        images={images}
+        onClose={(changed) => {
+          setEditingPiece(null);
+          setView("dash");
+          if (changed) {
+            say("Disimpan ✓");
+            void refresh();
+          }
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
+  }
+
+  const tabs = (
+    <div role="tablist" aria-label="Bahagian" className="mt-8 inline-flex gap-1 rounded-full border border-paper/20 p-1">
+      {(
+        [
+          ["pieces", `Helai baju (${pieces.length})`],
+          ["bundles", `Bundle (${bundles.length})`],
+        ] as const
+      ).map(([k, text]) => (
+        <button
+          key={k}
+          type="button"
+          role="tab"
+          aria-selected={tab === k}
+          onClick={() => setTab(k)}
+          className={`rounded-full px-5 py-2 text-sm font-semibold ${tab === k ? "bg-paper text-ink" : "hover:bg-paper/10"}`}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (tab === "pieces") {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-5 pb-24 pt-28">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-serif text-4xl font-black">Helai baju</h1>
+            <p className="mt-1 text-sm text-paper/60">Dipaparkan sebagai kad 3D di homepage. Helai sold turun ke belakang.</p>
+          </div>
+          <div className="flex gap-3">
+            <button type="button" className={btnPrimary} onClick={() => openPiece(emptyPiece())}>
+              Tambah helai
+            </button>
+            <button type="button" className={btnGhost} onClick={logout}>
+              Log keluar
+            </button>
+          </div>
+        </div>
+        {tabs}
+        {pieces.length === 0 ? (
+          <p className="mt-10 text-paper/70">Belum ada helai. Tekan &ldquo;Tambah helai&rdquo; untuk mula.</p>
+        ) : (
+          <ul className="mt-8 flex flex-col gap-3">
+            {pieces.map((p, i) => {
+              const src = p.image ? images.get(p.image) : undefined;
+              return (
+                <li key={p.id} className={`rounded-xl border border-paper/20 p-3 ${p.hidden ? "opacity-60" : ""}`}>
+                  <div className="flex items-center gap-3">
+                    <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-md bg-paper/10">
+                      {src ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- data URL
+                        <img src={src} alt="" className="size-full object-cover" />
+                      ) : (
+                        <span className="text-[10px] text-paper/40">Tiada foto</span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-bold">{p.name}</p>
+                      <p className="text-sm text-paper/60">
+                        {[p.size && `Saiz ${p.size}`, measureText(p), formatRM(p.price)].filter(Boolean).join(" · ")}
+                        {p.sold ? " · SOLD" : ""}
+                        {p.hidden ? " · Disorok" : ""}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
+                      <button type="button" aria-label={`Naikkan ${p.name}`} className={`${btnGhost} px-3 py-1.5`} disabled={i === 0} onClick={() => void movePiece(i, -1)}>
+                        ↑
+                      </button>
+                      <button type="button" aria-label={`Turunkan ${p.name}`} className={`${btnGhost} px-3 py-1.5`} disabled={i === pieces.length - 1} onClick={() => void movePiece(i, 1)}>
+                        ↓
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" className={btnPrimary + " px-5 py-2"} onClick={() => openPiece(p)}>
+                      Edit
+                    </button>
+                    <button type="button" className={btnGhost} onClick={() => void flagPiece(p, { sold: !p.sold })}>
+                      {p.sold ? "Buka semula" : "Tanda sold"}
+                    </button>
+                    <button type="button" className={btnGhost} onClick={() => void flagPiece(p, { hidden: !p.hidden })}>
+                      {p.hidden ? "Papar di laman" : "Sorok"}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    );
+  }
+
+  // Dashboard bundle
   return (
     <div className="mx-auto w-full max-w-3xl px-5 pb-24 pt-28">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -447,6 +614,7 @@ function AdminInner({ say }: { say: (text: string) => void }) {
           </button>
         </div>
       </div>
+      {tabs}
 
       {bundles.length === 0 ? (
         <p className="mt-10 text-paper/70">Belum ada bundle. Tekan &ldquo;Tambah bundle&rdquo; untuk mula.</p>

@@ -8,6 +8,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { backend } from "@/lib/backend";
 import { snapshotBundles, type Bundle, type BundleItem } from "@/data/bundles";
+import { PIECE_COLUMNS, rowToPiece, type Piece, type PieceRow } from "@/data/pieces";
 
 export type BundleRow = {
   id: string;
@@ -90,17 +91,23 @@ export async function anonymousHeaders(timeout = 7000): Promise<HeadersInit> {
 
 // ───────── Keadaan (store luaran untuk useSyncExternalStore) ─────────
 type Source = "snapshot" | "cache" | "live";
-type State = { bundles: Bundle[]; source: Source; loaded: boolean };
+type State = { bundles: Bundle[]; pieces: Piece[]; source: Source; loaded: boolean };
 
-const initial: State = { bundles: snapshotBundles, source: "snapshot", loaded: false };
+const initial: State = { bundles: snapshotBundles, pieces: [], source: "snapshot", loaded: false };
 let state: State = initial;
 let raw: Bundle[] = snapshotBundles;
+let rawPieces: Piece[] = [];
 const images = new Map<string, string>();
 const listeners = new Set<() => void>();
 let started = false;
 
 function emit(patch: Partial<Pick<State, "source" | "loaded">> = {}) {
-  state = { ...state, ...patch, bundles: raw.map((b) => withPhotos(b, images)) };
+  state = {
+    ...state,
+    ...patch,
+    bundles: raw.map((b) => withPhotos(b, images)),
+    pieces: rawPieces.map((p) => (p.image && images.has(p.image) ? { ...p, photo: images.get(p.image) } : p)),
+  };
   listeners.forEach((l) => l());
 }
 
@@ -166,13 +173,18 @@ async function loadImages(ids: string[], headers: HeadersInit | null) {
   }
 }
 
+function allImageIds(): string[] {
+  return [...imageIds(raw), ...rawPieces.map((p) => p.image).filter((x): x is string => !!x)];
+}
+
 async function load() {
   // 1) Salinan terakhir dalam pelayar: paparan segera sementara menunggu Neon.
   try {
-    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null") as { bundles?: Bundle[] } | null;
+    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null") as { bundles?: Bundle[]; pieces?: Piece[] } | null;
     if (cached?.bundles?.length) {
       raw = cached.bundles;
-      await loadImages(imageIds(raw), null);
+      rawPieces = cached.pieces ?? [];
+      await loadImages(allImageIds(), null);
       emit({ source: "cache" });
     }
   } catch {
@@ -188,12 +200,23 @@ async function load() {
       7000,
     );
     raw = rows.map(rowToBundle);
+    // Helai baju: berasingan supaya masalah pada jadual ini tak menjejaskan senarai bundle.
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), bundles: raw }));
+      const pieceRows = await getJSON<PieceRow[]>(
+        `${backend.dataApiUrl}/pieces?select=${PIECE_COLUMNS}&hidden=eq.false&order=sold.asc,sort_order.asc`,
+        { headers },
+        7000,
+      );
+      rawPieces = pieceRows.map(rowToPiece);
+    } catch (err) {
+      console.warn("[pieces] gagal muat helai baju:", err instanceof Error ? err.message : err);
+    }
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), bundles: raw, pieces: rawPieces }));
     } catch {
       /* abaikan */
     }
-    const ids = imageIds(raw);
+    const ids = allImageIds();
     pruneCachedImages(new Set(ids));
     emit({ source: "live", loaded: true });
     await loadImages(ids, headers);

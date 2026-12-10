@@ -1,8 +1,8 @@
 import { ShowcaseHero } from "@/components/ShowcaseHero";
-import { StandardBundleList } from "@/components/StandardBundleList";
+import { PieceShowcase } from "@/components/PieceShowcase";
 
 const steps = [
-  { title: "Pilih bundle dan saiz", body: "Semak senarai item dalam bundle, pilih saiz dan kuantiti." },
+  { title: "Pilih helai", body: "Semak saiz tag, ukuran dan keadaan baju. Setiap helai ada satu je." },
   { title: "Tekan Order di WhatsApp", body: "Mesej order dah siap terisi. Kau cuma hantar." },
   { title: "Sahkan dan bayar", body: "Kami sahkan stok, bagi maklumat bayaran, lepas tu pos ke alamat kau." },
 ];
@@ -12,15 +12,16 @@ export default function Home() {
     <>
       <ShowcaseHero />
 
-      {/* Bundle harian */}
+      {/* Bundle harian: helai preloved */}
       <section id="bundle" className="mx-auto w-full max-w-[1500px] scroll-mt-4 px-5 py-20 lg:px-[4vw] lg:py-28">
         <p className="text-[.72rem] font-extrabold uppercase tracking-[.32em] text-gold">Bundle harian</p>
         <h2 className="mt-2 font-serif text-[clamp(2.6rem,8vw,5.5rem)] font-black leading-[.92] tracking-[-0.025em]">
-          Jimat bila
+          Satu helai,
           <br />
-          beli sekali.
+          satu stok.
         </h2>
-        <StandardBundleList />
+        <p className="mt-4 max-w-prose text-lg text-paper/70">Baju preloved pilihan, dah dicuci dan diukur. Siapa cepat dia dapat.</p>
+        <PieceShowcase />
       </section>
 
       {/* Cara order */}

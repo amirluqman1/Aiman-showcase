@@ -4,6 +4,7 @@
 
 import type { createClient } from "@neon/neon-js";
 import { slugify, type Bundle } from "@/data/bundles";
+import { PIECE_COLUMNS, rowToPiece, validatePiece, type Piece, type PieceRow } from "@/data/pieces";
 import { BUNDLE_COLUMNS, rowToBundle, type BundleRow } from "@/lib/bundles-store";
 import { backend } from "@/lib/backend";
 
@@ -141,5 +142,70 @@ export async function swapOrder(db: AdminDb, a: Bundle, b: Bundle): Promise<void
   const first = await db.from("bundles").update({ sort_order: b.sortOrder }).eq("id", a.id).select("id");
   if (first.error || !first.data?.length) fail(first.error, "Gagal menyusun semula.");
   const second = await db.from("bundles").update({ sort_order: a.sortOrder }).eq("id", b.id).select("id");
+  if (second.error || !second.data?.length) fail(second.error, "Gagal menyusun semula.");
+}
+
+// ───────── Helai baju (jadual `pieces`) ─────────
+
+export async function listPieces(db: AdminDb): Promise<Piece[]> {
+  const { data, error } = await db.from("pieces").select(PIECE_COLUMNS).order("sort_order", { ascending: true });
+  if (error) fail(error, "Gagal memuatkan helai baju.");
+  return ((data ?? []) as unknown as PieceRow[]).map(rowToPiece);
+}
+
+function pieceRow(p: Piece) {
+  return {
+    name: p.name.trim(),
+    brand: p.brand.trim(),
+    size: p.size.trim(),
+    pit: p.pit,
+    length: p.length,
+    condition: p.condition.trim(),
+    note: p.note.trim(),
+    price: Math.round(p.price),
+    image: p.image ?? null,
+    sold: p.sold,
+    hidden: p.hidden,
+    sort_order: p.sortOrder,
+  };
+}
+
+export async function savePiece(db: AdminDb, p: Piece, all: Piece[]): Promise<void> {
+  const problem = validatePiece(p);
+  if (problem) throw new Error(problem);
+  if (p.id) {
+    const { data, error } = await db.from("pieces").update(pieceRow(p)).eq("id", p.id).select("id");
+    if (error) fail(error, "Gagal menyimpan helai.");
+    if (!data?.length) throw new Error("Tiada kebenaran untuk mengubah helai ini. Log masuk semula.");
+    return;
+  }
+  // Helai baru di atas sekali.
+  const sortOrder = all.reduce((m, x) => Math.min(m, x.sortOrder), 0) - 10;
+  const { error } = await db.from("pieces").insert(pieceRow({ ...p, sortOrder }));
+  if (error) fail(error, "Gagal menambah helai.");
+}
+
+export async function deletePiece(db: AdminDb, p: Piece): Promise<void> {
+  if (!p.id) return;
+  const { data, error } = await db.from("pieces").delete().eq("id", p.id).select("id");
+  if (error) fail(error, "Gagal memadam helai.");
+  if (!data?.length) throw new Error("Tiada kebenaran untuk memadam helai ini.");
+  if (p.image) await deleteImages(db, [p.image]);
+}
+
+export async function setPieceFlags(db: AdminDb, p: Piece, flags: Partial<Pick<Piece, "sold" | "hidden">>): Promise<void> {
+  if (!p.id) return;
+  const { data, error } = await db.from("pieces").update(flags).eq("id", p.id).select("id");
+  if (error) fail(error, "Gagal menyimpan.");
+  if (!data?.length) throw new Error("Tiada kebenaran untuk mengubah helai ini.");
+}
+
+export async function swapPieceOrder(db: AdminDb, a: Piece, b: Piece): Promise<void> {
+  if (!a.id || !b.id) return;
+  // Kalau sama (contoh helai lama semua 0), jarakkan dulu supaya pertukaran bermakna.
+  const [sa, sb] = a.sortOrder === b.sortOrder ? [a.sortOrder, a.sortOrder + 1] : [a.sortOrder, b.sortOrder];
+  const first = await db.from("pieces").update({ sort_order: sb }).eq("id", a.id).select("id");
+  if (first.error || !first.data?.length) fail(first.error, "Gagal menyusun semula.");
+  const second = await db.from("pieces").update({ sort_order: sa }).eq("id", b.id).select("id");
   if (second.error || !second.data?.length) fail(second.error, "Gagal menyusun semula.");
 }
